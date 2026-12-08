@@ -1,6 +1,6 @@
 // غيّر رقم الإصدار كلما رفعت تعديلاً، ليحصل المزارعون على النسخة الجديدة
-const CACHE = 'arri-v1.1';
-const FILES = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+const CACHE = 'arri-v1.3';
+const FILES = ['./', './index.html', './manifest.json', './engineers.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
