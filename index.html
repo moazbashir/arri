@@ -56,6 +56,8 @@ details.box{background:var(--surface);border:1px solid var(--line);border-radius
 #advice li{align-items:flex-start}
 .wxd,.wxm{font-size:.8rem;margin:8px 0}.wxd th,.wxd td,.wxm th,.wxm td{padding:4px 2px}#wx details{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:0 0 14px}
 .cop{color:var(--wheat);font-weight:600}
+.todayc{background:var(--surface);border:2px solid var(--green);border-radius:8px;padding:12px;margin:0 0 14px}.todayc .th{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}.todayc .th b{font-size:1.15rem;color:var(--green)}.todayc .th span{font-size:.85rem;color:var(--muted)}.todayc li{margin-bottom:6px;padding:8px 10px}.todayc li .mini{margin:0}
+.h3{font-weight:800;margin:14px 0 4px}#backup .add{margin:8px 0}#backup textarea{margin:6px 0;font-family:monospace;font-size:.75rem}#backup input[type=file]{margin:6px 0;font-size:.85rem}.ver a{color:var(--muted)}
 #cal details.calbox{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:0 0 14px}
 .calh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 8px;text-align:center}.calh .mini{margin:0;min-width:44px;min-height:40px;font-size:1.1rem}
 .calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-bottom:8px}
@@ -90,6 +92,7 @@ details{margin-top:6px}summary{cursor:pointer;font-weight:600;color:var(--green)
 <body>
 <main>
 <div class="brand"><svg viewBox='0 0 64 64' role='img' aria-label='شعار أرّي: نخلة على ضفة النيل'><g fill='none' stroke-linecap='round'><path class='tk' stroke-width='4' d='M32 58C33 46 31 38 32 26'/><g class='fr' stroke-width='3'><path d='M32 26Q22 14 8 22'/><path d='M32 26Q24 10 12 10'/><path d='M32 26Q32 12 32 5'/><path d='M32 26Q40 10 52 10'/><path d='M32 26Q42 14 56 22'/></g><path class='nl' stroke-width='2.5' d='M6 60Q16 56 26 60T46 60T58 60'/></g><g class='dt'><circle cx='29' cy='29' r='2.2'/><circle cx='35' cy='29' r='2.2'/><circle cx='32' cy='32' r='2.2'/></g></svg><div><h1>أرّي <span dir="ltr">Arri</span></h1><div class="s">الولاية الشمالية — دنقلا</div><div class="s" id="tdy"></div></div></div>
+<div id=today></div>
 <div class="net"><span>صافي الربح</span><b id="net">0</b><span id="sub"></span></div>
 <div id=farms></div>
 <div id=wx></div>
@@ -106,7 +109,8 @@ details{margin-top:6px}summary{cursor:pointer;font-weight:600;color:var(--green)
 <section id="tasks" hidden></section>
 <section id="money" hidden></section>
 <section id="advice" hidden></section>
-<div class="fb"><b>جرّبت التطبيق؟</b><div class="s">أخبرنا بما أعجبك وما يحتاج إصلاحاً.</div><textarea id="fbt" rows="3" placeholder="مثال: أريد إضافة محصول الذرة"></textarea><button class="add" id="fbs" type="button">تجهيز الملاحظة للإرسال</button><div class="s" id="fbn"></div><div class="ver">الإصدار <span id="ver"></span></div></div>
+<div id=backup></div>
+<div class="fb"><b>جرّبت التطبيق؟</b><div class="s">أخبرنا بما أعجبك وما يحتاج إصلاحاً.</div><textarea id="fbt" rows="3" placeholder="مثال: أريد إضافة محصول الذرة"></textarea><button class="add" id="fbs" type="button">تجهيز الملاحظة للإرسال</button><div class="s" id="fbn"></div><div class="ver">الإصدار <span id="ver"></span> — <a href="privacy.html">سياسة الخصوصية</a></div></div>
 </main>
 <script>
 var KEY="farm-manager-v1",S={crops:[],animals:[],tasks:[],tx:[],set:{},farms:[],cf:'',cons:[],myEng:[]},tab="crops";
@@ -118,7 +122,7 @@ function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()
 function days(d){return Math.ceil((new Date(d)-new Date(today()))/864e5)}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function val(f,n){return f.elements[n].value.trim()}
-function harvestTag(d,c){if(c&&isPalm(c)&&d&&days(d)<0)return"نخلة مثمرة — موسم الجداد عادة من يوليو إلى أكتوبر";if(!d)return"";var n=days(d);return n>0?"الحصاد بعد "+n+" يوم — "+cd(d):n===0?"الحصاد اليوم":"تجاوز موعد الحصاد بـ "+(-n)+" يوم"}
+function harvestTag(d,c){if(c&&isTree(c)&&d&&days(d)<0){var g=PR[c.name];return g.tr+" مثمرة — موسم الحصاد: "+g.hs}if(!d)return"";var n=days(d);return n>0?"الحصاد بعد "+n+" يوم — "+cd(d):n===0?"الحصاد اليوم":"تجاوز موعد الحصاد بـ "+(-n)+" يوم"}
 
 function renderTasks(){
 var h='<form id="ft"><div class="full"><label>المهمة</label><input name="text" required placeholder="مثال: ري الحقل الشمالي"></div>'
@@ -151,6 +155,18 @@ var FO='سماد عضوي + فوسفات 50 كجم/فدان',FP='فوسفات 50
 var PL={c:1460,i:10,r:365,n:' النخيل يثمر عادة بعد 3 إلى 5 سنوات من الزراعة.',f:[[45,'سماد عضوي متحلل 15–20 كجم للنخلة'],[120,'يوريا 150 جم للنخلة'],[210,'سلفات بوتاسيوم 200 جم للنخلة'],[300,'سوبر فوسفات 200 جم للنخلة']]};
 var FB={c:130,i:13,f:[[0,FP],[35,U(20)]]};
 var PR={'تمر قنديل':PL,'تمر بركاوي':PL,'تمر جاو':PL,'تمور أخرى':PL,'برسيم':{c:60,i:10,f:[[0,FP],[30,U(25)]]},'قمح':{c:105,i:12,f:[[0,'فوسفات (DAP) 50 كجم/فدان'],[21,U(50)],[45,U(50)]]},'كزبرة':{c:95,i:10,f:[[0,FO],[25,U(25)],[50,U(25)]]},'شمار':{c:140,i:12,f:[[0,FO],[30,U(40)],[70,U(40)]]},'سمسم':{c:100,i:14,f:[[0,FP],[25,U(40)],[50,U(25)]]},'فول سوداني':{c:120,i:10,f:[[0,FP],[40,'جبس زراعي 100 كجم/فدان عند التزهير']]},'بصل':{c:130,i:8,f:[[0,FO],[25,U(50)],[55,U(50)],[85,K(25)]]},'ثوم':{c:160,i:9,f:[[0,FO],[30,U(40)],[60,U(40)],[100,K(25)]]},'فول مصري':FB,'فول تركي':FB,'بامية':{c:60,i:7,f:[[0,FO],[25,U(40)],[50,U(25)]]},'خيار':{c:55,i:5,f:[[0,FO],[20,U(25)],[40,K(25)]]}};
+/* ===== محاصيل وأشجار إضافية للولاية الشمالية ===== */
+PL.tr='نخلة';PL.hs='الجداد عادة من يوليو إلى أكتوبر';
+var PC={c:1095,i:10,r:365,tr:'شجرة',hs:'من نوفمبر إلى مارس حسب الصنف',n:' الموالح تبدأ الحمل عادة بعد 3 سنوات.',f:[[30,'سماد عضوي متحلل 20 كجم للشجرة'],[60,'يوريا 300 جم للشجرة'],[150,'يوريا 300 جم للشجرة'],[240,'سلفات بوتاسيوم 250 جم للشجرة']]};
+var PMG={c:1460,i:14,r:365,tr:'شجرة',hs:'من مايو إلى أغسطس حسب الصنف',n:' المانجو المطعّم يحمل عادة بعد 3 إلى 5 سنوات.',f:[[30,'سماد عضوي متحلل 30 كجم للشجرة'],[90,'يوريا 500 جم للشجرة'],[200,'يوريا 500 جم للشجرة'],[270,'سلفات بوتاسيوم 400 جم للشجرة']]};
+PR['كبكبي']={c:120,i:12,f:[[0,FP]],n:' عامل البذور بالعقدين (الريزوبيا) إن توفر، ولا تُكثر الري لأن الكبكبي يتضرر من الغرق.'};
+PR['حلبة']={c:120,i:12,f:[[0,FP],[30,U(15)]]};
+PR['كمون']={c:110,i:12,f:[[0,FO],[30,U(20)]],n:' الكمون حساس جداً لزيادة الري والرطوبة، فتجنب التغريق.'};
+PR['طماطم']={c:120,i:6,f:[[0,FO],[20,U(50)],[45,K(50)],[70,U(25)]],n:' المدة محسوبة من الشتل في الأرض المستديمة.'};
+PR['بطاطس']={c:100,i:7,f:[[0,'سماد عضوي + فوسفات 100 كجم/فدان'],[25,U(50)],[45,K(50)]]};
+PR['ذرة شامية']={c:100,i:10,f:[[0,FP],[21,U(50)],[45,U(50)]]};
+PR['ذرة رفيعة (علف)']={c:75,i:10,f:[[0,FP],[25,U(40)]],n:' تنبيه: لا ترعَ الذرة الرفيعة صغيرة (أقل من 50 سم) أو بعد عطش، فقد تكون سامة للحيوانات.'};
+PR['موالح']=PC;PR['مانجو']=PMG;
 var PN=Object.keys(PR);
 function evs(c){var g=PR[c.name],o=[];if(!g||!c.plant)return o;var ks=[0];if(g.r){var y=Math.max(0,Math.floor(-days(c.plant)/g.r));ks=[y-1,y,y+1].filter(function(k){return k>=0})}ks.forEach(function(k){g.f.forEach(function(e){o.push({d:addDays(c.plant,e[0]+(g.r||0)*k),t:e[1]})})});return o}
 function nextF(c){return evs(c).filter(function(e){return (c.fd||[]).indexOf(e.d)<0&&days(e.d)>=-45})[0]}
@@ -164,7 +180,7 @@ function irrI(c){var g=PR[c.name];if(!g)return null;var s=seasonF(),f=farmOf(c),
 function irrWhy(c){var s=seasonF(),f=farmOf(c),b=[],e=typeof etFactor==='function'?etFactor(c):null;if(e!=null)b.push('تبخر الأسبوع القادم'+(e<0.95?' (أعلى من المعتاد)':e>1.05?' (أقل من المعتاد)':''));else if(s[1])b.push(s[1]);if(f&&SOIL[f.soil]&&f.soil!=='mid')b.push('تربة '+SOIL[f.soil][0]);return b.length?' — معدّل حسب '+b.join(' و'):''}
 function nextI(c){var g=PR[c.name];if(!g||!c.plant)return null;var n=addDays(c.ld||c.plant,irrI(c));return !c.ld&&days(n)<0?today():n}
 function isPalm(c){return PR[c.name]===PL}
-function qty(t,c){var m=t.match(/(\d+(?:\.\d+)?)\s*كجم\/فدان/);if(m&&+c.area)return ' ← الإجمالي '+fmt(m[1]*c.area)+' كجم';m=t.match(/(\d+(?:\.\d+)?)\s*(جم|كجم)\s*للنخلة/);if(m&&+c.trees){var kg=m[1]*c.trees/(m[2]==='جم'?1000:1);return ' ← الإجمالي '+fmt(kg)+' كجم'}return''}
+function qty(t,c){var m=t.match(/(\d+(?:\.\d+)?)\s*كجم\/فدان/);if(m&&+c.area)return ' ← الإجمالي '+fmt(m[1]*c.area)+' كجم';m=t.match(/(\d+(?:\.\d+)?)\s*(جم|كجم)\s*(?:للنخلة|للشجرة)/);if(m&&+c.trees){var kg=m[1]*c.trees/(m[2]==='جم'?1000:1);return ' ← الإجمالي '+fmt(kg)+' كجم'}return''}
 // مواعيد الزراعة المعتادة في الولاية الشمالية (شهر، يوم)
 var WIN={'قمح':[[11,10],[12,10]],'فول مصري':[[10,20],[11,20]],'فول تركي':[[10,20],[11,20]],'ثوم':[[10,1],[11,30]],'بصل':[[10,1],[12,15]],'كزبرة':[[10,15],[11,30]],'شمار':[[10,15],[11,30]],'بامية':[[3,1],[8,31]]};
 var MN=['','يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -177,26 +193,26 @@ function safeDate(c){var l=(c.sp||[]).slice().sort(function(a,b){return a.d.loca
 var PCAL={1:'نظّف رأس النخلة من السعف الجاف والكرب والشوك استعداداً للتلقيح.',2:'موسم التلقيح: لقّح الطلع خلال 2 إلى 4 أيام من انشقاقه.',3:'أكمل التلقيح، وراقب العقد، وتابع سوسة النخيل.',4:'خف الثمار وقوّس العذوق ودلّها لتتحمل الحمل.',5:'أكمل خف العذوق، وانتظم في الري مع بداية الحر.',6:'الري المنتظم مهم الآن، وراقب عنكبوت الغبار على العذوق.',7:'بداية الجداد للأصناف المبكرة، وقلّل الري قبل الجداد بأسابيع.',8:'موسم الجداد: اقطف في الصباح الباكر وجفف التمر في مكان نظيف.',9:'أكمل الجداد وجفف التمر جيداً قبل تخزينه.',10:'بعد الجداد: تقليم السعف اليابس وفصل الفسائل الجاهزة.',11:'أضف السماد العضوي حول النخلة، ونظّف الحوض من الحشائش.',12:'التقليم والتنظيف، وإزالة الفسائل الجانبية الزائدة، وتجهيز أدوات التلقيح.'};
 function palmTip(c){if(!c.plant)return'';var yrs=-days(c.plant)/365;if(yrs<3)return'النخلة صغيرة: ركّز على الري المنتظم والتسميد وإزالة السعف الجاف، ولا يُتوقع حمل قبل السنة الثالثة.';return PCAL[mon()]}
 var UNITS=['جوال','كجم','طن','ربطة','حشة','صندوق'];
-function yieldTxt(c){var y=c.y||[];if(!y.length)return'';var t={};y.forEach(function(r){t[r.u]=(t[r.u]||0)+(+r.q||0)});return Object.keys(t).map(function(u){var per=isPalm(c)?(+c.trees?' ('+fmt(t[u]/c.trees)+' '+u+' للنخلة)':''):(+c.area?' ('+fmt(t[u]/c.area)+' '+u+'/فدان)':'');return fmt(t[u])+' '+u+per}).join('، ')}
+function yieldTxt(c){var y=c.y||[];if(!y.length)return'';var t={};y.forEach(function(r){t[r.u]=(t[r.u]||0)+(+r.q||0)});return Object.keys(t).map(function(u){var per=isTree(c)?(+c.trees?' ('+fmt(t[u]/c.trees)+' '+u+' لكل '+PR[c.name].tr+')':''):(+c.area?' ('+fmt(t[u]/c.area)+' '+u+'/فدان)':'');return fmt(t[u])+' '+u+per}).join('، ')}
 
 function renderCrops(){
-var h=`<form id=fc><div class=full><label>المحصول</label><select name=k>${PN.map(function(n,i){return `<option value=${i}>${n}</option>`}).join('')}<option value=-1>أخرى (إدخال يدوي)</option></select></div><div class=full id=cu hidden><label>اسم المحصول</label><input name=custom></div><div><label>المساحة (فدان)</label><input name=area type=number min=0 step=any></div><div id=trw hidden><label>عدد النخيل</label><input name=trees type=number min=0 step=1></div><div><label>تاريخ الزراعة</label><input name=plant type=date value=${today()} required></div><div class=full><label>موعد الحصاد المتوقع</label><input name=harvest type=date></div><div class=full><small id=hn class=s></small><div id=hw class=warn hidden></div></div><div class=full><label>المزرعة / الساقية</label><select name=farm>${fopts()}</select></div><button class=add>إضافة محصول</button></form><div class=note>الري والتسميد إرشادات عامة تُعدَّل حسب الموسم ونوع التربة، والأدق ما يقرره تحليل التربة والمرشد الزراعي.</div>`;
+var h=`<form id=fc><div class=full><label>المحصول</label><select name=k>${PN.map(function(n,i){return `<option value=${i}>${n}</option>`}).join('')}<option value=-1>أخرى (إدخال يدوي)</option></select></div><div class=full id=cu hidden><label>اسم المحصول</label><input name=custom></div><div><label>المساحة (فدان)</label><input name=area type=number min=0 step=any></div><div id=trw hidden><label>عدد الأشجار / النخيل</label><input name=trees type=number min=0 step=1></div><div><label>تاريخ الزراعة</label><input name=plant type=date value=${today()} required></div><div class=full><label>موعد الحصاد المتوقع</label><input name=harvest type=date></div><div class=full><small id=hn class=s></small><div id=hw class=warn hidden></div></div><div class=full><label>المزرعة / الساقية</label><select name=farm>${fopts()}</select></div><button class=add>إضافة محصول</button></form><div class=note>الري والتسميد إرشادات عامة تُعدَّل حسب الموسم ونوع التربة، والأدق ما يقرره تحليل التربة والمرشد الزراعي.</div>`;
 if(!vc().length)h+='<div class=empty>لم تضف محاصيل بعد. اختر محصولاً وتاريخ الزراعة ليُحسب الحصاد والري والتسميد تلقائياً.</div>';
 else{h+='<ul>';vc().forEach(function(c){var g=PR[c.name],x='',sd=safeDate(c),yt=yieldTxt(c);
 if(g&&c.plant){var nf=nextF(c);x+=`<div class=s>الري القادم: ${rel(nextI(c))} (كل ${irrI(c)} يوم${irrWhy(c)})</div>`;if(nf)x+=`<div class=s>التسميد القادم: ${rel(nf.d)} — ${nf.t}${qty(nf.t,c)}</div>`}
 if(isPalm(c)&&palmTip(c))x+=`<div class=tip><b>النخيل هذا الشهر${copOn()?' ('+CM[coptic(today()).m]+')':''}:</b> ${palmTip(c)}</div>`;
 if(sd&&days(sd.e)>0)x+=`<div class=warn>رُش بـ«${esc(sd.n)}»: لا تحصد ولا تحش ولا تقدّمه للحيوانات قبل ${cd(sd.e)} (${rel(sd.e)})</div>`;
-if(yt)x+=`<div class=s><b>الإنتاج:</b> ${yt}</div>`;x+=cropWxHTML(c);
+if(yt)x+=`<div class=s><b>الإنتاج:</b> ${yt}</div>`;var fcs=fuelCost(c);if(fcs)x+=`<div class=s><b>وقود الري:</b> ${fmt(fcs.t)} جنيه (${fcs.n} ريّة مسجلة بالوقود)</div>`;x+=cropWxHTML(c);
 if(g&&c.plant)x+=`<button class=mini data-a=irr data-id=${c.id}>تم الري</button><button class=mini data-a=fert data-id=${c.id}>تم التسميد</button>`;
 x+=`<button class=mini data-a=ask data-id=${c.id}>استشر مهندساً</button>`;
 if(g&&c.plant)x+=`<details><summary>برنامج التسميد</summary>${evs(c).map(function(e){return `<div class=${(c.fd||[]).indexOf(e.d)<0?'s':'dn'}>${cd(e.d)} — ${e.t}${qty(e.t,c)}</div>`}).join('')}</details>`;
-x+=`<details><summary>تسجيل رش مبيد</summary><div class=sg><div><label>اسم المادة</label><input data-f=spn data-id=${c.id}></div><div><label>فترة الأمان (يوم)</label><input data-f=spp data-id=${c.id} type=number min=0 placeholder="من العبوة"></div></div><button class=mini data-a=spray data-id=${c.id}>حفظ الرش</button>${(c.sp||[]).map(function(s){return `<div class=s>${esc(s.d)} — ${esc(s.n)} (أمان ${+s.phi||0} يوم)</div>`}).join('')}<div class=s>فترة الأمان مكتوبة على عبوة المبيد، أو اسأل المهندس.</div></details>`;
+if(g&&c.plant)x+=`<details><summary>تسجيل ري مع الوقود</summary><div class=sg><div><label>جازولين (جالون)</label><input data-f=fg data-id=${c.id} type=number min=0 step=any></div><div><label>سعر الجالون (جنيه)</label><input data-f=fp data-id=${c.id} type=number min=0 step=any value="${esc(S.set.fuel||'')}"></div></div><button class=mini data-a=irrf data-id=${c.id}>حفظ الري</button><div class=s>تُسجَّل تكلفة الوقود تلقائياً كمصروف على هذا المحصول في المالية.</div></details>`;x+=`<details><summary>تسجيل رش مبيد</summary><div class=sg><div><label>اسم المادة</label><input data-f=spn data-id=${c.id}></div><div><label>فترة الأمان (يوم)</label><input data-f=spp data-id=${c.id} type=number min=0 placeholder="من العبوة"></div></div><button class=mini data-a=spray data-id=${c.id}>حفظ الرش</button>${(c.sp||[]).map(function(s){return `<div class=s>${esc(s.d)} — ${esc(s.n)} (أمان ${+s.phi||0} يوم)</div>`}).join('')}<div class=s>فترة الأمان مكتوبة على عبوة المبيد، أو اسأل المهندس.</div></details>`;
 x+=`<details><summary>تسجيل الحصاد / الإنتاج</summary><div class=sg><div><label>الكمية</label><input data-f=yq data-id=${c.id} type=number min=0 step=any></div><div><label>الوحدة</label><select data-f=yu data-id=${c.id}>${UNITS.map(function(u){return '<option>'+u+'</option>'}).join('')}</select></div></div><button class=mini data-a=yld data-id=${c.id}>حفظ الإنتاج</button>${(c.y||[]).map(function(r){return `<div class=s>${esc(r.d)} — ${fmt(r.q)} ${esc(r.u)}</div>`}).join('')}</details>`;
-var sz=isPalm(c)?(+c.trees?' — '+fmt(c.trees)+' نخلة':''):(c.area?' — '+fmt(c.area)+' فدان':'');
+var sz=isTree(c)?(+c.trees?' — '+fmt(c.trees)+' '+PR[c.name].tr:''):(c.area?' — '+fmt(c.area)+' فدان':'');
 h+=`<li><div class=info><div class=t>${esc(c.name)}${sz}</div><div class=s>زُرع: ${cd(c.plant)}${fnm(c.farm)}</div><div class=tag>${harvestTag(c.harvest,c)}</div>${x}</div><button class=del data-k=crops data-id=${c.id}>حذف</button></li>`});h+='</ul>'}
 document.getElementById('crops').innerHTML=h;
 var f=document.getElementById('fc');
-function sc(){var i=+f.elements.k.value,n=PN[i],g=PR[n],pl=g===PL,hw=document.getElementById('hw');document.getElementById('cu').hidden=i!==-1;f.elements.custom.required=i===-1;document.getElementById('trw').hidden=!pl;
+function sc(){var i=+f.elements.k.value,n=PN[i],g=PR[n],pl=!!(g&&g.r),hw=document.getElementById('hw');document.getElementById('cu').hidden=i!==-1;f.elements.custom.required=i===-1;document.getElementById('trw').hidden=!pl;
 if(g&&f.elements.plant.value)f.elements.harvest.value=addDays(f.elements.plant.value,g.c);
 var t=g?'المدة المتوقعة نحو '+g.c+' يوم، ويمكنك تعديل الموعد.'+(g.n||''):'أدخل موعد الحصاد يدوياً.';if(WIN[n])t+=' الموعد المعتاد للزراعة في الولاية الشمالية: من '+winTxt(n)+'.';if(copOn()&&f.elements.plant.value)t='تاريخ الزراعة يوافق '+cs(f.elements.plant.value)+' قبطي. '+t;document.getElementById('hn').textContent=t;
 var w=[];if(WIN[n]&&!inWin(n,f.elements.plant.value))w.push('تاريخ الزراعة خارج الموعد المعتاد لهذا المحصول، وقد يتأثر الإنتاج بالحرارة.');var r=rotWarn(n,f.elements.farm.value,f.elements.plant.value);if(r)w.push(r);hw.textContent=w.join(' ');hw.hidden=!w.length}
@@ -206,20 +222,21 @@ function fld(n,id){return document.querySelector('#crops [data-f='+n+'][data-id=
 document.querySelectorAll('#crops .mini').forEach(function(b){b.onclick=function(){var a=b.dataset.a,id=b.dataset.id;
 if(a==='ask'){advCrop='c:'+id;lastMsg='';tab='advice';render();window.scrollTo({top:document.querySelector('nav').offsetTop,behavior:'smooth'});return}
 var c=S.crops.filter(function(c){return c.id===id})[0];if(!c)return;
-if(a==='irr')c.ld=today();
+if(a==='irr')doIrr(c,0,0);
+else if(a==='irrf'){var gl=parseFloat(fld('fg',id).value)||0,fpr=parseFloat(fld('fp',id).value)||0;doIrr(c,gl,fpr)}
 else if(a==='fert'){var n=nextF(c);if(n)c.fd=(c.fd||[]).concat(n.d)}
 else if(a==='spray'){var sn=fld('spn',id).value.trim();if(!sn){fld('spn',id).focus();return}c.sp=(c.sp||[]).concat({d:today(),n:sn,phi:+fld('spp',id).value||0})}
 else if(a==='yld'){var q=parseFloat(fld('yq',id).value);if(!(q>0)){fld('yq',id).focus();return}c.y=(c.y||[]).concat({d:today(),q:q,u:fld('yu',id).value})}
 save();render()}})}
 
 function renderAlerts(){
-var it=[];vc().forEach(function(c){var g=PR[c.name];if(!g||!c.plant)return;var ni=nextI(c),nf=nextF(c);if(days(ni)<=0)it.push('ري '+c.name+' ('+rel(ni)+')');if(nf&&days(nf.d)<=3)it.push('تسميد '+c.name+': '+nf.t+' ('+rel(nf.d)+')')});wxDayAlerts(mainLoc(),2).forEach(function(x){it.push(x)});S.animals.forEach(function(a){if(!a.vac)return;var nv=addDays(a.vac,365);if(days(nv)<=14)it.push('تطعيم '+a.tag+' ('+SP[a.sp]+') '+rel(nv))});
-var el=document.getElementById('alerts'),old=el.querySelector('details'),op=it.length||(old&&old.open),m='تذكير المزرعة:\n'+it.join('\n'),ph=(S.set.phone||'').replace(/\D/g,''),em=S.set.email||'',lk='';
+var it=[];vc().forEach(function(c){var g=PR[c.name];if(!g||!c.plant)return;var ni=nextI(c),nf=nextF(c);if(days(ni)<=0)it.push('ري '+c.name+' ('+rel(ni)+')');if(nf&&days(nf.d)<=3)it.push('تسميد '+c.name+': '+nf.t+' ('+rel(nf.d)+')')});S.animals.forEach(function(a){var db=dueBirth(a);if(db&&days(db)<=10)it.push('ولادة متوقعة: '+a.tag+' ('+SP[a.sp]+') '+rel(db))});wxDayAlerts(mainLoc(),2).forEach(function(x){it.push(x)});S.animals.forEach(function(a){if(!a.vac)return;var nv=addDays(a.vac,365);if(days(nv)<=14)it.push('تطعيم '+a.tag+' ('+SP[a.sp]+') '+rel(nv))});
+var el=document.getElementById('alerts'),old=el.querySelector('details'),op=old&&old.open,m='تذكير المزرعة:\n'+it.join('\n'),ph=(S.set.phone||'').replace(/\D/g,''),em=S.set.email||'',lk='';
 if(it.length){if(ph)lk+=`<a href=sms:+${ph}?&body=${encodeURIComponent(m)}>رسالة نصية</a><a href=https://wa.me/${ph}?text=${encodeURIComponent(m)} target=_blank rel=noopener>واتساب</a>`;if(em)lk+=`<a href=mailto:${encodeURIComponent(em)}?subject=${encodeURIComponent('تذكير المزرعة')}&body=${encodeURIComponent(m)}>بريد إلكتروني</a>`}
-el.innerHTML=`<details class=al ${op?'open':''}><summary>التنبيهات (${it.length})</summary>${it.length?it.map(function(x){return '<div class=s>'+esc(x)+'</div>'}).join(''):'<div class=s>لا توجد تنبيهات مستحقة الآن.</div>'}<div class=sg><div><label>رقم الجوال (مع رمز الدولة)</label><input id=sph type=tel placeholder=249XXXXXXXXX></div><div><label>البريد الإلكتروني (اختياري)</label><input id=sem type=email></div></div><div class=lk>${lk}</div><label class=chk><input type=checkbox id=scop${copOn()?' checked':''}> إظهار التاريخ القبطي بجانب الميلادي</label><div class=s>يصل التنبيه عند ضغطك على زر الإرسال. الإرسال التلقائي في الخلفية يحتاج خادماً.</div></details>`;
+el.innerHTML=`<details class=al ${op?'open':''}><summary>إرسال التنبيهات والإعدادات (${it.length})</summary>${it.length?it.map(function(x){return '<div class=s>'+esc(x)+'</div>'}).join(''):'<div class=s>لا توجد تنبيهات مستحقة الآن.</div>'}<div class=sg><div><label>رقم الجوال (مع رمز الدولة)</label><input id=sph type=tel placeholder=249XXXXXXXXX></div><div><label>البريد الإلكتروني (اختياري)</label><input id=sem type=email></div></div><div class=lk>${lk}</div><label class=chk><input type=checkbox id=scop${copOn()?' checked':''}> إظهار التاريخ القبطي بجانب الميلادي</label><div class=s>يصل التنبيه عند ضغطك على زر الإرسال. الإرسال التلقائي في الخلفية يحتاج خادماً.</div></details>`;
 var a=document.getElementById('sph'),b=document.getElementById('sem');a.value=S.set.phone||'';b.value=S.set.email||'';
 a.onchange=function(){S.set.phone=a.value.trim();save();renderAlerts()};document.getElementById('scop').onchange=function(){S.set.cop=this.checked;save();render()};b.onchange=function(){S.set.email=b.value.trim();save();renderAlerts()}}
-var SP={cow:'بقر',sheep:'غنم',lamb:'خرفان',camel:'إبل'},ST={good:'سليم',sick:'مريض',preg:'حامل',nurs:'مرضعة',sale:'للبيع'};
+var SP={cow:'بقر',sheep:'غنم',goat:'ماعز',lamb:'خرفان',camel:'إبل'},ST={good:'سليم',sick:'مريض',preg:'حامل',nurs:'مرضعة',sale:'للبيع'};
 function age(d){if(!d)return'';var m=Math.floor((new Date(today())-new Date(d))/2592e6);if(m<0)return'';return m<12?m+' شهر':Math.floor(m/12)+' سنة'+(m%12?' و'+m%12+' شهر':'')}
 function opts(o){return Object.keys(o).map(function(k){return `<option value=${k}>${o[k]}</option>`}).join('')}
 function renderAnimals(){
@@ -229,13 +246,14 @@ h+='</table>';
 h+=`<form id=fa><div><label>النوع</label><select name=sp>${opts(SP)}</select></div><div><label>الجنس</label><select name=sex><option value=m>ذكر</option><option value=f>أنثى</option></select></div><div><label>الرقم أو الاسم</label><input name=tag required></div><div><label>السلالة</label><input name=breed></div><div><label>تاريخ الميلاد</label><input name=born type=date></div><div><label>الوزن (كجم)</label><input name=wt type=number min=0 step=any></div><div><label>الحالة</label><select name=st>${opts(ST)}</select></div><div><label>آخر تطعيم</label><input name=vac type=date></div><div class=full><label>ملاحظات</label><input name=note></div><button class=add>إضافة حيوان</button></form>`;
 var order=Object.keys(SP),L=S.animals.slice().sort(function(a,b){return order.indexOf(a.sp)-order.indexOf(b.sp)||a.sex.localeCompare(b.sex)});
 if(!L.length)h+='<div class=empty>لم تسجل حيوانات بعد. أضف أول حيوان من النموذج أعلاه.</div>';
-else{h+='<ul>';L.forEach(function(a){var bits=[esc(a.breed),age(a.born),a.wt?fmt(a.wt)+' كجم':'',a.vac?'آخر تطعيم: '+esc(a.vac)+' — القادم '+rel(addDays(a.vac,365)):''].filter(Boolean);
-h+=`<li><div class=info><div class=t>${esc(a.tag)} — ${SP[a.sp]} (${a.sex==='m'?'ذكر':'أنثى'})</div><div class=s>${bits.join('، ')}</div>${a.note?`<div class=s>${esc(a.note)}</div>`:''}</div><span class=${a.st==='sick'?'out':'tag'}>${ST[a.st]}</span><button class=del data-k=animals data-id=${a.id}>حذف</button></li>`});h+='</ul>'}
+else{h+='<ul>';L.forEach(function(a){var bits=[esc(a.breed||''),age(a.born),a.wt?fmt(a.wt)+' كجم':'',a.vac?'آخر تطعيم: '+gd(a.vac)+' — القادم '+rel(addDays(a.vac,365)):''].filter(Boolean);
+h+=`<li><div class=info><div class=t>${esc(a.tag)} — ${SP[a.sp]} (${a.sex==='m'?'ذكر':'أنثى'})</div><div class=s>${bits.join('، ')}</div>${a.note?`<div class=s>${esc(a.note)}</div>`:''}${animalInfo(a).map(function(x){return '<div class=s>'+esc(x)+'</div>'}).join('')}${animalLogHTML(a)}</div><span class=${a.st==='sick'?'out':'tag'}>${ST[a.st]}</span><button class=del data-k=animals data-id=${a.id}>حذف</button></li>`});h+='</ul>'}
 document.getElementById('animals').innerHTML=h;
 var fa=document.getElementById('fa');
 function sync(){var m=fa.elements.sex.value==='m';Array.prototype.forEach.call(fa.elements.st.options,function(o){if(o.value==='preg'||o.value==='nurs'){o.disabled=m;if(m&&o.selected)fa.elements.st.value='good'}})}
 fa.elements.sex.onchange=sync;sync();
-fa.onsubmit=function(e){e.preventDefault();var f=e.target;S.animals.push({id:uid(),sp:f.elements.sp.value,sex:f.elements.sex.value,tag:val(f,'tag'),breed:val(f,'breed'),born:val(f,'born'),wt:val(f,'wt'),st:f.elements.st.value,vac:val(f,'vac'),note:val(f,'note')});save();render()}}
+fa.onsubmit=function(e){e.preventDefault();var f=e.target;S.animals.push({id:uid(),sp:f.elements.sp.value,sex:f.elements.sex.value,tag:val(f,'tag'),breed:val(f,'breed'),born:val(f,'born'),wt:val(f,'wt'),st:f.elements.st.value,vac:val(f,'vac'),note:val(f,'note')});save();render()};
+document.querySelectorAll('#animals .mini[data-a=alog]').forEach(function(b){b.onclick=function(){var a=S.animals.filter(function(a){return a.id===b.dataset.id})[0];if(!a)return;var k=document.querySelector('#animals [data-f=lk][data-id="'+a.id+'"]').value,v=document.querySelector('#animals [data-f=lv][data-id="'+a.id+'"]');if(!saveALog(a,k,v.value.trim())){v.focus();return}save();render()}})}
 
 function vc(){return S.crops.filter(function(c){return !S.cf||c.farm===S.cf})}
 function tf(x){var c=S.crops.filter(function(c){return c.id===x.crop})[0];return c?c.farm||'':x.farm||''}
@@ -321,8 +339,8 @@ var CS={'قمح':[[65,105,'tx',35,'الحرارة فوق 35° أثناء طرد 
 CS['فول تركي']=CS['فول مصري'];
 function cmp(t,v,th){return t==='tn'?v<=th:v>=th}
 function cropWx(c){var l=cropLoc(c),w=wxOf(l),out={warn:[],rows:[],src:''};if(!c.plant)return out;
-var end=c.harvest&&days(c.harvest)>0?c.harvest:addDays(today(),180);if(isPalm(c))end=addDays(today(),180);
-var st=isPalm(c)?[]:(CS[c.name]||[]);
+var end=c.harvest&&days(c.harvest)>0?c.harvest:addDays(today(),180);if(isTree(c))end=addDays(today(),180);
+var st=isTree(c)?[]:(CS[c.name]||[]);
 // الأيام الـ16 القادمة
 if(w.fc){w.fc.time.forEach(function(t,i){if(t>end)return;var dp=-days(c.plant)+i;st.forEach(function(s){if(dp<s[0]||dp>s[1])return;var v=w.fc[s[2]][i];if(v!=null&&cmp(s[2],v,s[3])&&out.warn.length<4)out.warn.push(t+': '+s[4]+' (متوقع '+r0(v)+(s[2]==='pr'?' مم':'°')+')')})});
 var hot=0,wind=0;w.fc.time.forEach(function(t,i){if(t<=end){if(w.fc.tx[i]>=43)hot++;if(w.fc.gu[i]>=50)wind++}});if(hot)out.warn.push(hot+' أيام حر شديد (43° فأكثر) خلال الأسبوعين القادمين.');if(wind)out.warn.push(wind+' أيام رياح قوية خلال الأسبوعين القادمين.')}
@@ -368,9 +386,9 @@ function jdnToIso(j){var a=j+32044,b=Math.floor((4*a+3)/146097),c=a-Math.floor(1
 function copToIso(y,m,d){return jdnToIso(cStart(y)+30*(m-1)+d-1)}
 function cLen(y,m){return m<13?30:(y%4===3?6:5)}
 function calEvents(){var ev={};function add(d,t,k){if(!d)return;(ev[d]=ev[d]||[]).push({t:t,k:k})}
-vc().forEach(function(c){if(c.harvest&&!isPalm(c))add(c.harvest,'حصاد '+c.name,'h');if(c.plant)add(c.plant,'زراعة '+c.name,'p');evs(c).forEach(function(e){if((c.fd||[]).indexOf(e.d)<0)add(e.d,'تسميد '+c.name+': '+e.t,'f')});var ni=nextI(c);if(ni)add(ni,'ري '+c.name,'i')});
+vc().forEach(function(c){if(c.harvest&&!isTree(c))add(c.harvest,'حصاد '+c.name,'h');if(c.plant)add(c.plant,'زراعة '+c.name,'p');evs(c).forEach(function(e){if((c.fd||[]).indexOf(e.d)<0)add(e.d,'تسميد '+c.name+': '+e.t,'f')});var ni=nextI(c);if(ni)add(ni,'ري '+c.name,'i')});
 S.tasks.forEach(function(t){if(!t.done&&t.due)add(t.due,t.text,'t')});
-S.animals.forEach(function(a){if(a.vac)add(addDays(a.vac,365),'تطعيم '+a.tag,'v')});return ev}
+S.animals.forEach(function(a){if(a.vac)add(addDays(a.vac,365),'تطعيم '+a.tag,'v');var db=dueBirth(a);if(db)add(db,'ولادة متوقعة '+a.tag,'b')});return ev}
 function sowIn(a,b){return Object.keys(WIN).filter(function(n){var w=WIN[n],y=+a.slice(0,4),s=y+'-'+String(w[0][0]).padStart(2,'0')+'-'+String(w[0][1]).padStart(2,'0'),e=y+'-'+String(w[1][0]).padStart(2,'0')+'-'+String(w[1][1]).padStart(2,'0');return s<=b&&e>=a})}
 var WD=['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
 function renderCal(){var el=document.getElementById('cal');if(!el)return;var t=today(),tc=coptic(t);if(!calY){calY=tc.y;calM=tc.m}
@@ -507,8 +525,79 @@ else if(a==='ans'){var t=el.querySelector('textarea[data-ans="'+b.dataset.id+'"]
 else if(a==='askq'){var p=cur[1][+b.dataset.j];advText='ألاحظ ما يشبه «'+p[0]+'» ('+cur[0]+'): ';var m=cs.filter(function(c){return libKey(c.name)===cur[0]})[0];if(m)advCrop='c:'+m.id;lastMsg='';render();var f=document.getElementById('fq');f.scrollIntoView({behavior:'smooth'});var ta=f.elements.txt;ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}}});
 if(admOn())admBind(el)}
 
+/* ===== الإصدار 2: أشجار، مواعيد، آفات، يوم المزرعة، نسخ احتياطي، وقود، سجل حيواني ===== */
+function isTree(c){var g=PR[c.name];return !!(g&&g.r)}
+WIN['كبكبي']=[[10,20],[11,20]];WIN['حلبة']=[[10,15],[11,30]];WIN['كمون']=[[11,1],[11,30]];WIN['طماطم']=[[9,15],[11,30]];WIN['بطاطس']=[[11,1],[12,15]];
+FAM['كبكبي']='الكبكبي';FAM['حلبة']='الحلبة';FAM['كمون']='الخيميات';FAM['طماطم']='الباذنجانيات';FAM['بطاطس']='الباذنجانيات';FAM['ذرة شامية']='النجيليات';FAM['ذرة رفيعة (علف)']='النجيليات';
+FAMW['الباذنجانيات']='الذبول وتوتا أبسولوتا وأمراض التربة';FAMW['الكبكبي']='الذبول';FAMW['النجيليات']='حفار الساق وأمراض التربة';FAMW['الحلبة']='أمراض الجذور';
+CS['كبكبي']=[[50,85,'tx',32,'الحرارة فوق 32° أثناء التزهير تقلل عقد القرون.']];
+CS['كمون']=[[40,110,'pr',3,'المطر والرطوبة تزيد لفحة الكمون وذبوله.']];
+CS['طماطم']=[[30,80,'tx',35,'الحرارة فوق 35° تسبب تساقط الأزهار وقلة العقد.'],[0,120,'tn',8,'البرودة تحت 8° تضر الطماطم.']];
+CS['بطاطس']=[[45,100,'tx',30,'الحرارة فوق 30° أثناء تكوين الدرنات تقلل الإنتاج.']];
+CS['ذرة شامية']=[[50,75,'tx',38,'الحرارة فوق 38° أثناء التزهير تقلل امتلاء الكيزان.']];
+LIB.splice(LIB.length-1,0,
+['كبكبي',[['دودة اللوز الأمريكية (دودة القرون)','ثقوب في القرون وحبوب مأكولة، ويرقات خضراء أو بنية.','افحص النباتات من بداية التزهير، واستشر مهندساً عند ظهور اليرقات.'],['الذبول','اصفرار وذبول النباتات في بقع، وتلوّن بني داخل الجذر.','لا تكرر الكبكبي في نفس الأرض، وتجنب الري الغزير.']]],
+['حلبة',[['البياض الدقيقي','مسحوق أبيض على الأوراق.','تجنب الكثافة العالية والري الزائد.'],['المنّ','حشرات صغيرة على القمم.','راقب واستشر مهندساً عند الانتشار.']]],
+['كمون',[['لفحة الكمون','اسوداد أطراف النباتات وذبولها، خاصة بعد الرطوبة.','تجنب الري الغزير، واستشر مهندساً فوراً لأنها تنتشر بسرعة.'],['الذبول','اصفرار وموت النباتات في بقع.','ازرع في أرض جيدة الصرف، ولا تكرر الكمون في نفس الأرض.']]],
+['طماطم',[['توتا أبسولوتا (صانعة أنفاق الطماطم)','أنفاق شفافة في الأوراق، وثقوب في الثمار.','أزل الأوراق والثمار المصابة وأتلفها، واستخدم المصائد الفرمونية، واستشر مهندساً.'],['فيروس تجعد واصفرار الأوراق','أوراق صغيرة مجعدة مصفرة، وتوقف النمو.','اقلع النباتات المصابة مبكراً، وكافح الذبابة البيضاء التي تنقله.'],['اللفحة المبكرة','بقع بنية بحلقات دائرية على الأوراق السفلية.','أزل الأوراق المصابة، وتجنب بلل الأوراق.']]],
+['بطاطس',[['فراشة درنات البطاطس','أنفاق في الدرنات وثقوب في الأوراق.','اردم الدرنات جيداً بالتراب، ولا تتركها مكشوفة بعد الحصاد.'],['اللفحة','بقع بنية داكنة على الأوراق تنتشر في الجو الرطب.','استشر مهندساً سريعاً عند ظهورها.']]],
+['ذرة شامية',[['دودة الحشد الخريفية','ثقوب كبيرة في الأوراق ونشارة رطبة في قلب النبات.','افحص قلب النباتات أسبوعياً من الإنبات، واستشر مهندساً عند أول إصابة.'],['حفار الساق','ثقوب في الساق وموت القلب.','أزل بقايا المحصول بعد الحصاد.']]],
+['ذرة رفيعة (علف)',[['السُمّية للحيوانات','لا علامة ظاهرة على النبات.','لا ترعَ النبات الصغير (أقل من 50 سم) أو العطشان أو بعد إعادة النمو مباشرة، واترك العلف يذبل قبل تقديمه.'],['المنّ وحفار الساق','حشرات على الأوراق، أو ثقوب في الساق.','استشر مهندساً قبل الرش، وانتبه لفترة الأمان قبل التغذية.']]],
+['موالح',[['صانعة أنفاق أوراق الموالح','أنفاق فضية ملتوية في الأوراق الحديثة.','لا تُفرط في سماد اليوريا، واستشر مهندساً عند انتشارها.'],['التصمغ','إفراز صمغي من الجذع وتشقق القلف.','لا تجعل ماء الري يلامس الجذع، وأبعد التربة عن منطقة التطعيم.'],['الذبابة البيضاء والمنّ','حشرات صغيرة ومادة لزجة وعفن أسود على الأوراق.','راقب أسفل الأوراق، واستشر مهندساً عند الانتشار.']]],
+['مانجو',[['البق الدقيقي','حشرات بيضاء قطنية على الأفرع والنورات.','ضع أحزمة لاصقة حول الجذع في الشتاء، واستشر مهندساً.'],['البياض الدقيقي','مسحوق أبيض على النورات وتساقط الأزهار.','راقب الأشجار وقت التزهير، واستشر مهندساً.'],['تشوه النورات','نورات متكتلة مشوهة لا تعقد.','اقطع النورات المشوهة وأتلفها.']]]);
+
+/* ---- وقود الري ---- */
+function fuelCost(c){var t=0,n=0;S.tx.forEach(function(x){if(x.k==='fuel'&&x.crop===c.id){t+=x.amt;n++}});return n?{t:t,n:n}:null}
+function doIrr(c,gal,price){c.ld=today();c.irr=(c.irr||[]).concat({d:today(),g:gal||0});if(gal>0&&price>0){S.set.fuel=price;S.tx.push({id:uid(),k:'fuel',type:'out',amt:gal*price,desc:'وقود ري '+c.name+' ('+fmt(gal)+' جالون)',crop:c.id,farm:c.farm||'',date:today()})}}
+
+/* ---- السجل الحيواني ---- */
+var GEST={cow:283,sheep:150,goat:150,lamb:150,camel:390};
+var ALK={wt:'وزن (كجم)',milk:'لبن (لتر/يوم)',mate:'تلقيح',birth:'ولادة (عدد المواليد)',vac:'تطعيم (اسم اللقاح)',treat:'علاج (اسم الدواء)'};
+function alog(a,k){return (a.log||[]).filter(function(x){return x.k===k}).sort(function(x,y){return x.d.localeCompare(y.d)})}
+function lastOf(a,k){var l=alog(a,k);return l[l.length-1]}
+function dueBirth(a){var m=lastOf(a,'mate');if(!m||a.sex!=='f')return null;var b=lastOf(a,'birth');if(b&&b.d>=m.d)return null;return addDays(m.d,GEST[a.sp]||150)}
+function animalInfo(a){var o=[],w=alog(a,'wt');if(w.length){var l=w[w.length-1],p=w[w.length-2];o.push('الوزن '+fmt(l.v)+' كجم'+(p?' ('+(l.v-p.v>=0?'+':'')+fmt(l.v-p.v)+' منذ '+gd(p.d)+')':''))}
+var mk=lastOf(a,'milk');if(mk)o.push('اللبن '+fmt(mk.v)+' لتر/يوم ('+gd(mk.d)+')');var db=dueBirth(a);if(db)o.push('الولادة المتوقعة '+cdt(db)+' — '+rel(db));var b=lastOf(a,'birth');if(b)o.push('آخر ولادة '+gd(b.d)+(b.v?' ('+fmt(b.v)+')':''));var t=lastOf(a,'treat');if(t)o.push('آخر علاج: '+t.n+' ('+gd(t.d)+')');return o}
+function animalLogHTML(a){return '<details><summary>تسجيل: وزن، لبن، تلقيح، ولادة، علاج</summary><div class=sg><div><label>النوع</label><select data-f=lk data-id="'+a.id+'">'+Object.keys(ALK).filter(function(k){return a.sex==='f'||(k!=='milk'&&k!=='birth')}).map(function(k){return '<option value='+k+'>'+ALK[k]+'</option>'}).join('')+'</select></div><div><label>القيمة / الاسم</label><input data-f=lv data-id="'+a.id+'"></div></div><button class=mini data-a=alog data-id="'+a.id+'">حفظ</button>'+(a.log||[]).slice(-6).reverse().map(function(x){return '<div class=s>'+gd(x.d)+' — '+(ALK[x.k]||'').replace(/ \(.*\)/,'')+(x.n?': '+esc(x.n):x.v!=null&&x.v!==''?': '+fmt(x.v):'')+'</div>'}).join('')+'</details>'}
+function saveALog(a,k,raw){var num=parseFloat(raw),e={d:today(),k:k};if(k==='wt'||k==='milk'){if(!(num>0))return false;e.v=num;if(k==='wt')a.wt=num}else if(k==='birth'){e.v=num>0?num:1;if(a.st==='preg')a.st='nurs'}else if(k==='vac'||k==='treat'){if(!raw)return false;e.n=raw;if(k==='vac')a.vac=today()}else if(k==='mate'){if(a.sex==='f')a.st='preg';if(raw)e.n=raw}a.log=(a.log||[]).concat(e);return true}
+
+/* ---- النسخ الاحتياطي ---- */
+function hasData(){return S.crops.length+S.animals.length+S.tasks.length+S.tx.length>0}
+function bkJSON(){return JSON.stringify({app:'arri',version:typeof VERSION!=='undefined'?VERSION:'',date:today(),data:S})}
+function bkAge(){return S.set.bk?-days(S.set.bk):null}
+function renderBackup(){var el=document.getElementById('backup');if(!el)return;var old=el.querySelector('details'),op=old?old.open:false,ag=bkAge();
+var h='<details class=box '+(op?'open':'')+'><summary>النسخة الاحتياطية'+(hasData()&&(ag==null||ag>30)?' <span class=badge>مطلوبة</span>':'')+'</summary>';
+h+='<div class=s>بياناتك محفوظة في هذا الجوال فقط. إذا ضاع الجوال أو مُسحت بيانات المتصفح تضيع. احفظ نسخة كل شهر، وأرسل الملف لنفسك بالواتساب أو البريد.</div><div class=s>آخر نسخة: '+(S.set.bk?cdt(S.set.bk):'لم تُحفظ نسخة بعد')+'</div>';
+h+='<button type=button class=add id=bkdl>حفظ نسخة في ملف</button><button type=button class=mini id=bkcp>نسخ البيانات كنص</button><div class=s id=bkmsg></div><textarea id=bktx rows=3 dir=ltr hidden readonly></textarea>';
+h+='<div class=h3>استعادة نسخة</div><div class=s>تستبدل كل البيانات الحالية في هذا الجوال بما في النسخة.</div><input type=file id=bkf accept=".json,application/json"><textarea id=bkin rows=3 dir=ltr placeholder="أو الصق نص النسخة هنا"></textarea><button type=button class=mini id=bkrs>استعادة</button>'+(localStorage.getItem('arri-before-restore')?'<button type=button class=mini id=bkun>التراجع عن آخر استعادة</button>':'')+'<div class=s id=bkrm></div></details>';
+el.innerHTML=h;var msg=document.getElementById('bkmsg'),tx=document.getElementById('bktx');
+function done(){S.set.bk=today();save();setTimeout(render,1200)}
+function showTxt(m){tx.hidden=false;tx.value=bkJSON();tx.focus();tx.select();msg.textContent=m}
+document.getElementById('bkdl').onclick=function(){try{var b=new Blob([bkJSON()],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='arri-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();msg.textContent='تم حفظ الملف في التنزيلات (Downloads). أرسله لنفسك بالواتساب ليبقى آمناً. إذا لم يظهر الملف، استخدم «نسخ البيانات كنص».';done()}catch(e){showTxt('لم يُسمح بالتنزيل هنا. انسخ النص من المربع واحفظه.')}};
+document.getElementById('bkcp').onclick=function(){try{navigator.clipboard.writeText(bkJSON()).then(function(){msg.textContent='تم النسخ. الصقه في رسالة واتساب لنفسك.';done()},function(){showTxt('حدّد النص في المربع وانسخه يدوياً.')})}catch(e){showTxt('حدّد النص في المربع وانسخه يدوياً.')}};
+var rm=document.getElementById('bkrm'),pend='';
+document.getElementById('bkf').onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){document.getElementById('bkin').value=r.result;rm.textContent='تمت قراءة الملف. اضغط «استعادة».'};r.readAsText(f)};
+document.getElementById('bkrs').onclick=function(){var t=document.getElementById('bkin').value.trim(),p,wr;try{wr=JSON.parse(t);p=wr.data||wr}catch(e){rm.textContent='النص ليس نسخة صحيحة من أرّي.';return}if(!p||!Array.isArray(p.crops)){rm.textContent='النص ليس نسخة صحيحة من أرّي.';return}
+if(pend!==t){pend=t;this.textContent='اضغط مرة أخرى للتأكيد';rm.textContent='ستُستبدل بيانات هذا الجوال بـ '+p.crops.length+' محصول و'+(p.animals||[]).length+' حيوان.';return}
+try{localStorage.setItem('arri-before-restore',JSON.stringify(S))}catch(e){}['crops','animals','tasks','tx','farms','cons','myEng'].forEach(function(k){S[k]=Array.isArray(p[k])?p[k]:[]});S.set=p.set||{};S.set.bk=S.set.bk||(wr&&wr.date)||today();S.cf='';save();render()};
+var un=document.getElementById('bkun');if(un)un.onclick=function(){try{var p=JSON.parse(localStorage.getItem('arri-before-restore'));Object.keys(p).forEach(function(k){S[k]=p[k]});localStorage.removeItem('arri-before-restore');save();render()}catch(e){}}}
+
+/* ---- بطاقة اليوم ---- */
+function renderToday(){var el=document.getElementById('today');if(!el)return;var L=[];
+vc().forEach(function(c){var g=PR[c.name];if(g&&c.plant){var ni=nextI(c);if(ni&&days(ni)<=0)L.push({t:'ري '+c.name+(days(ni)<0?' (متأخر '+(-days(ni))+' يوم)':''),b:'<button class=mini data-a=tirr data-id="'+c.id+'">تم الري</button>'});var nf=nextF(c);if(nf&&days(nf.d)<=0)L.push({t:'تسميد '+c.name+': '+nf.t+qty(nf.t,c),b:'<button class=mini data-a=tfert data-id="'+c.id+'">تم التسميد</button>'})}
+var sd=safeDate(c);if(sd&&days(sd.e)>0)L.push({t:'لا تحصد ولا ترعَ '+c.name+' قبل '+cdt(sd.e)+' (رش '+sd.n+')',w:1});if(c.harvest&&!isTree(c)&&days(c.harvest)>=0&&days(c.harvest)<=7)L.push({t:'حصاد '+c.name+' '+rel(c.harvest)})});
+S.tasks.forEach(function(t){if(!t.done&&t.due&&days(t.due)<=0)L.push({t:t.text+(days(t.due)<0?' (متأخرة)':''),b:'<button class=mini data-a=ttask data-id="'+t.id+'">تمت</button>'})});
+S.animals.forEach(function(a){var db=dueBirth(a);if(db&&days(db)<=10)L.push({t:'ولادة متوقعة: '+a.tag+' ('+SP[a.sp]+') '+rel(db)});if(a.vac&&days(addDays(a.vac,365))<=7)L.push({t:'تطعيم '+a.tag+' ('+SP[a.sp]+') '+rel(addDays(a.vac,365))})});
+wxDayAlerts(mainLoc(),2).forEach(function(x){L.push({t:x,w:1})});
+var ag=bkAge();if(hasData()&&(ag==null||ag>30))L.push({t:'احفظ نسخة احتياطية من بياناتك (من مربع «النسخة الاحتياطية» أسفل الصفحة).'});
+var tc=coptic(today());
+var h='<div class=todayc><div class=th><b>أعمال اليوم</b><span>'+DN[new Date().getDay()]+' '+gd(today())+(copOn()?' — '+tc.d+' '+CM[tc.m]:'')+'</span></div>';
+h+=L.length?'<ul>'+L.map(function(x){return '<li><div class=info><div class="'+(x.w?'warn':'t')+'">'+esc(x.t)+'</div></div>'+(x.b||'')+'</li>'}).join('')+'</ul>':'<div class=s>لا أعمال مستحقة اليوم. التفاصيل في التبويبات بالأسفل.</div>';
+el.innerHTML=h+'</div>';
+el.querySelectorAll('.mini').forEach(function(b){b.onclick=function(){var id=b.dataset.id,a=b.dataset.a;if(a==='ttask'){S.tasks.forEach(function(t){if(t.id===id)t.done=true})}else{var c=S.crops.filter(function(c){return c.id===id})[0];if(!c)return;if(a==='tirr')doIrr(c,0,0);else{var n=nextF(c);if(n)c.fd=(c.fd||[]).concat(n.d)}}save();render()}})}
+
 function render(){
-document.getElementById("tdy").textContent=todayLine();renderFarms();renderWx();renderCal();renderCrops();renderAnimals();renderTasks();renderMoney();renderAdvice();summary();renderAlerts();
+document.getElementById("tdy").textContent=todayLine();renderToday();renderFarms();renderWx();renderCal();renderCrops();renderBackup();renderAnimals();renderTasks();renderMoney();renderAdvice();summary();renderAlerts();
 ["crops","animals","tasks","money","advice"].forEach(function(id){document.getElementById(id).hidden=id!==tab});
 document.querySelectorAll("nav button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.t===tab)})}
 
@@ -518,7 +607,7 @@ if(d.dataset.armed!=="1"){d.dataset.armed="1";d.textContent="تأكيد الحذ
 var k=d.dataset.k,id=d.dataset.id;S[k]=S[k].filter(function(x){return x.id!==id});if(k==="farms"){S.crops.forEach(function(c){if(c.farm===id)c.farm=""});S.tx.forEach(function(x){if(x.farm===id)x.farm=""});if(S.cf===id)S.cf=""}save();render()};
 render();
 loadEng();if(admOn()){tab="advice";render()}
-var VERSION="1.6-تجريبي",FEEDBACK_PHONE="966554535236";
+var VERSION="2.0-تجريبي",FEEDBACK_PHONE="966554535236";
 document.getElementById("ver").textContent=VERSION;
 document.getElementById("fbs").onclick=function(){var t=document.getElementById("fbt").value.trim(),n=document.getElementById("fbn");if(!t){n.textContent="اكتب ملاحظتك أولاً.";return}
 var m="ملاحظة على تطبيق أرّي (الإصدار "+VERSION+"):\n"+t,ph=FEEDBACK_PHONE.replace(/\D/g,"");
