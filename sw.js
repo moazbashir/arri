@@ -1,5 +1,5 @@
 // غيّر رقم الإصدار كلما رفعت تعديلاً، ليحصل المزارعون على النسخة الجديدة
-const CACHE = 'arri-v2.0';
+const CACHE = 'arri-v2.1';
 const FILES = ['./', './index.html', './manifest.json', './engineers.json', './privacy.html', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
